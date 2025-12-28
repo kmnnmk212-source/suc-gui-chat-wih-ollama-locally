@@ -1,0 +1,302 @@
+الحمد لله
+اشتغل برنامج له واجهة مع اولاما
+
+
+
+
+https://chat.qwen.ai/c/2b3e7539-979d-492b-9955-caa260b637a8
+# تثبيت CustomTkinter و requests (للتواصل مع Ollama API)
+pip3 install customtkinter requests
+
+
+
+
+
+
+
+python3.12 -m venv myenv
+source myenv/bin/activate
+
+
+
+
+
+sudo apt install python3-tk
+
+
+
+
+import customtkinter as ctk
+import requests
+import threading
+
+# إعداد المظهر العام
+ctk.set_appearance_mode("dark")
+ctk.set_default_color_theme("blue")
+
+class OllamaChatApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("💬 Ollama Chat")
+        self.root.geometry("800x600")
+        self.root.minsize(600, 400)
+
+        # حدد النموذج (يمكنك تغييره إلى "mistral", "phi3", "qwen:0.5b", إلخ)
+        self.model = "llama3"
+
+        # إطار الدردشة (قابل للتمرير)
+        self.chat_frame = ctk.CTkScrollableFrame(root)
+        self.chat_frame.pack(padx=10, pady=10, fill="both", expand=True)
+
+        # إطار الإدخال
+        self.input_frame = ctk.CTkFrame(root)
+        self.input_frame.pack(padx=10, pady=(0, 10), fill="x")
+
+        self.entry = ctk.CTkEntry(self.input_frame, placeholder_text="اكتب رسالتك هنا...")
+        self.entry.pack(side="left", fill="x", expand=True, padx=(0, 10), pady=10)
+        self.entry.bind("<Return>", self.send_message)
+
+        self.send_button = ctk.CTkButton(self.input_frame, text="إرسال", command=self.send_message)
+        self.send_button.pack(side="right", pady=10)
+
+        # رسالة ترحيب
+        self.add_message(f"مرحبًا! أنا أتحدث مع نموذج Ollama ({self.model}). كيف يمكنني مساعدتك؟", sender="bot")
+
+    def add_message(self, text, sender="user"):
+        if sender == "user":
+            label = ctk.CTkLabel(
+                self.chat_frame,
+                text=text,
+                fg_color="#3a7ebf",
+                text_color="white",
+                corner_radius=8,
+                justify="right"
+            )
+            label.pack(anchor="e", padx=5, pady=3)
+        else:
+            label = ctk.CTkLabel(
+                self.chat_frame,
+                text=text,
+                fg_color="#4a4a4a",
+                text_color="white",
+                corner_radius=8,
+                justify="left"
+            )
+            label.pack(anchor="w", padx=5, pady=3)
+
+        # تمرير الشاشة لأسفل تلقائيًا
+        self.root.after(10, lambda: self.chat_frame._parent_canvas.yview_moveto(1.0))
+
+    def send_message(self, event=None):
+        user_text = self.entry.get().strip()
+        if not user_text:
+            return
+
+        self.entry.delete(0, "end")
+        self.add_message(user_text, sender="user")
+
+        # رسالة تحميل مؤقتة
+        loading = ctk.CTkLabel(self.chat_frame, text="جاري التفكير...", text_color="gray")
+        loading.pack(anchor="w", padx=5, pady=2)
+        self.root.after(10, lambda: self.chat_frame._parent_canvas.yview_moveto(1.0))
+
+        # تشغيل طلب Ollama في خيط منفصل
+        threading.Thread(target=self.fetch_response, args=(user_text, loading), daemon=True).start()
+
+    def fetch_response(self, prompt, loading_widget):
+        try:
+            response = requests.post(
+                "http://localhost:11434/api/generate",
+                json={
+                    "model": self.model,
+                    "prompt": prompt,
+                    "stream": False
+                },
+                timeout=120
+            )
+            if response.status_code == 200:
+                bot_reply = response.json().get("response", "عذرًا، لم أستطع الرد.")
+            else:
+                bot_reply = "❌ خطأ: لم يتم تلقي رد من Ollama. تأكد من أنه يعمل."
+        except Exception as e:
+            bot_reply = f"⚠️ خطأ في الاتصال: {str(e)}"
+
+        # إزالة رسالة التحميل وعرض الرد
+        self.root.after(0, loading_widget.destroy)
+        self.root.after(0, lambda: self.add_message(bot_reply, sender="bot"))
+
+
+if __name__ == "__main__":
+    app = ctk.CTk()
+    OllamaChatApp(app)
+    app.mainloop()
+
+
+
+
+
+(myenv) m@m-HP-Z440-Workstation:~/Desktop/y$ python
+Python 3.12.3 (main, Nov  6 2025, 13:44:16) [GCC 13.3.0] on linux
+Type "help", "copyright", "credits" or "license" for more information.
+>>> 
+
+
+
+
+(myenv) m@m-HP-Z440-Workstation:~/Desktop/y$ pip list
+Package            Version
+------------------ ----------
+annotated-types    0.7.0
+anyio              4.12.0
+certifi            2025.11.12
+charset-normalizer 3.4.4
+customtkinter      5.2.2
+darkdetect         0.8.0
+h11                0.16.0
+httpcore           1.0.9
+httpx              0.28.1
+idna               3.11
+ollama             0.6.1
+packaging          25.0
+pip                24.0
+pydantic           2.12.5
+pydantic_core      2.41.5
+requests           2.32.5
+typing_extensions  4.15.0
+typing-inspection  0.4.2
+urllib3            2.6.2
+(myenv) m@m-HP-Z440-Workstation:~/Desktop/y$ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+m@m-HP-Z440-Workstation:~/Desktop/y$ source myenv/bin/activate
+(myenv) m@m-HP-Z440-Workstation:~/Desktop/y$ python 1.py
+Traceback (most recent call last):
+  File "/home/m/Desktop/y/1.py", line 1, in <module>
+    import tkinter as tk
+ModuleNotFoundError: No module named 'tkinter'
+(myenv) m@m-HP-Z440-Workstation:~/Desktop/y$ sudo apt install python3-tk
+[sudo] password for m: 
+Reading package lists... Done
+Building dependency tree... Done
+Reading state information... Done
+The following package was automatically installed and is no longer required:
+  libllvm19
+Use 'sudo apt autoremove' to remove it.
+The following additional packages will be installed:
+  blt libtk8.6 tk8.6-blt2.5
+Suggested packages:
+  blt-demo tk8.6 tix python3-tk-dbg
+The following NEW packages will be installed:
+  blt libtk8.6 python3-tk tk8.6-blt2.5
+0 upgraded, 4 newly installed, 0 to remove and 144 not upgraded.
+Need to get 1,516 kB of archives.
+After this operation, 4,929 kB of additional disk space will be used.
+Do you want to continue? [Y/n] Y
+Get:1 http://archive.ubuntu.com/ubuntu noble/main amd64 libtk8.6 amd64 8.6.14-1build1 [779 kB]
+Get:2 http://archive.ubuntu.com/ubuntu noble/main amd64 tk8.6-blt2.5 amd64 2.5.3+dfsg-7build1 [630 kB]
+Get:3 http://archive.ubuntu.com/ubuntu noble/main amd64 blt amd64 2.5.3+dfsg-7build1 [4,840 B]
+Get:4 http://archive.ubuntu.com/ubuntu noble/main amd64 python3-tk amd64 3.12.3-0ubuntu1 [102 kB]
+Fetched 1,516 kB in 1s (1,323 kB/s) 
+Selecting previously unselected package libtk8.6:amd64.
+(Reading database ... 196146 files and directories currently installed.)
+Preparing to unpack .../libtk8.6_8.6.14-1build1_amd64.deb ...
+Unpacking libtk8.6:amd64 (8.6.14-1build1) ...
+Selecting previously unselected package tk8.6-blt2.5.
+Preparing to unpack .../tk8.6-blt2.5_2.5.3+dfsg-7build1_amd64.deb ...
+Unpacking tk8.6-blt2.5 (2.5.3+dfsg-7build1) ...
+Selecting previously unselected package blt.
+Preparing to unpack .../blt_2.5.3+dfsg-7build1_amd64.deb ...
+Unpacking blt (2.5.3+dfsg-7build1) ...
+Selecting previously unselected package python3-tk:amd64.
+Preparing to unpack .../python3-tk_3.12.3-0ubuntu1_amd64.deb ...
+Unpacking python3-tk:amd64 (3.12.3-0ubuntu1) ...
+Setting up libtk8.6:amd64 (8.6.14-1build1) ...
+Setting up tk8.6-blt2.5 (2.5.3+dfsg-7build1) ...
+Setting up blt (2.5.3+dfsg-7build1) ...
+Setting up python3-tk:amd64 (3.12.3-0ubuntu1) ...
+Processing triggers for libc-bin (2.39-0ubuntu8.6) ...
+(myenv) m@m-HP-Z440-Workstation:~/Desktop/y$ python 1.py
+Exception in Tkinter callback
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/tkinter/__init__.py", line 1967, in __call__
+    return self.func(*args)
+           ^^^^^^^^^^^^^^^^
+  File "/home/m/Desktop/y/1.py", line 17, in send_message
+    response = subprocess.check_output(
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 466, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'olle'
+(myenv) m@m-HP-Z440-Workstation:~/Desktop/y$ # تثبيت CustomTkinter و requests (للتواصل مع Ollama API)
+pip3 install customtkinter requests
+Collecting customtkinter
+  Downloading customtkinter-5.2.2-py3-none-any.whl.metadata (677 bytes)
+Collecting requests
+  Using cached requests-2.32.5-py3-none-any.whl.metadata (4.9 kB)
+Collecting darkdetect (from customtkinter)
+  Downloading darkdetect-0.8.0-py3-none-any.whl.metadata (3.6 kB)
+Collecting packaging (from customtkinter)
+  Using cached packaging-25.0-py3-none-any.whl.metadata (3.3 kB)
+Collecting charset_normalizer<4,>=2 (from requests)
+  Using cached charset_normalizer-3.4.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (37 kB)
+Requirement already satisfied: idna<4,>=2.5 in ./myenv/lib/python3.12/site-packages (from requests) (3.11)
+Collecting urllib3<3,>=1.21.1 (from requests)
+  Using cached urllib3-2.6.2-py3-none-any.whl.metadata (6.6 kB)
+Requirement already satisfied: certifi>=2017.4.17 in ./myenv/lib/python3.12/site-packages (from requests) (2025.11.12)
+Downloading customtkinter-5.2.2-py3-none-any.whl (296 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 296.1/296.1 kB 1.8 MB/s eta 0:00:00
+Using cached requests-2.32.5-py3-none-any.whl (64 kB)
+Using cached charset_normalizer-3.4.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (153 kB)
+Using cached urllib3-2.6.2-py3-none-any.whl (131 kB)
+Downloading darkdetect-0.8.0-py3-none-any.whl (9.0 kB)
+Using cached packaging-25.0-py3-none-any.whl (66 kB)
+Installing collected packages: urllib3, packaging, darkdetect, charset_normalizer, requests, customtkinter
+Successfully installed charset_normalizer-3.4.4 customtkinter-5.2.2 darkdetect-0.8.0 packaging-25.0 requests-2.32.5 urllib3-2.6.2
+(myenv) m@m-HP-Z440-Workstation:~/Desktop/y$ python 2.py
+  File "/home/m/Desktop/y/2.py", line 82
+    else:
+IndentationError: expected an indented block after 'else' statement on line 82
+(myenv) m@m-HP-Z440-Workstation:~/Desktop/y$ ollama list
+NAME                       ID              SIZE      MODIFIED     
+nomic-embed-text:latest    0a109f422b47    274 MB    26 hours ago    
+deepseek-r1:1.5b           e0979632db5a    1.1 GB    46 hours ago    
+(myenv) m@m-HP-Z440-Workstation:~/Desktop/y$ python ollama_chat.py
+python: can't open file '/home/m/Desktop/y/ollama_chat.py': [Errno 2] No such file or directory
+(myenv) m@m-HP-Z440-Workstation:~/Desktop/y$ ls
+1.py  1.py.save  2.py  myenv  Qwen_python_20251228_xqyuufcpm.py
+(myenv) m@m-HP-Z440-Workstation:~/Desktop/y$ python  Qwen_python_20251228_xqyuufcpm.py
+(myenv) m@m-HP-Z440-Workstation:~/Desktop/y$ 
+
+
+
